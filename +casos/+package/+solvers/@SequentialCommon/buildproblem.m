@@ -24,7 +24,7 @@ Dg = jacobian(nlsos.g,nlsos.x);
 % Hessian /BFGS matrix
 B = casadi.SX.sym('B',nnz(base_x),nnz(base_x));
 
-Hf = casos.PSOperator(B,base_x,base_x);
+Hf = casos.PS(B,base_x,base_x);
 
 sos_qp = [];
 % convex decision variables
@@ -32,10 +32,10 @@ sos_qp.x = casos.PS.sym('x_convex',base_x);
 % search direction
 d = sos_qp.x - nlsos.x;
 % quadratic cost function
-sos_qp.f = (1/2)*dot2(Hf,d,d) + dot(Df,d);
+sos_qp.f = (1/2)*dot(evaluate(Hf,d),d) + dot(Df,d);
 
 % linear constraints
-sos_qp.g = nlsos.g + dot(Dg,d);
+sos_qp.g = nlsos.g + evaluate(Dg,d);
 
 % parameters to subproblem
 % * parameters to nonlinear problem, current (nonlinear) solution, Hessian
@@ -48,7 +48,7 @@ sosopt.Kc            = opts.Kc;
 sosopt.error_on_fail = false;
 
 sos_qp.derivatives.Hf = Hf;
-sos_qp.derivatives.Df = Df + dot(casos.PSOperator.from_primal(d),Hf); % correct for shift in variables
+sos_qp.derivatives.Df = Df + compose(dualize(d),Hf); % correct for shift in variables
 sos_qp.derivatives.Dg = Dg;
 
 % initialize convex SOS solver
@@ -197,17 +197,17 @@ if obj.opts.enable_soc
     % search direction
     d = sos_soc.x - nlsos.x;
     % quadratic cost function
-    sos_soc.f = (1/2)*dot2(Hf,d,d) + dot(Df,d);
+    sos_soc.f = (1/2)*dot(evaluate(Hf,d),d) + dot(Df,d);
     % augmented linear constraints (see Nocedal p.544)
     dk        = x_star_par - nlsos.x ;
-    sos_soc.g = dot(Dg,d) + con_fun(x_star_par,nlsos.p) - dot(Dg, dk);
+    sos_soc.g = evaluate(Dg,d) + con_fun(x_star_par,nlsos.p) - evaluate(Dg,dk);
     % parameters to subproblem
     % * parameters to nonlinear problem, current (nonlinear) solution, Hessian,
     % solution QP
     sos_soc.p = [nlsos.p; nlsos.x; B(:);x_star_par];
 
     sos_soc.derivatives.Hf = Hf;
-    sos_soc.derivatives.Df = Df + dot(casos.PSOperator.from_primal(d),Hf);
+    sos_soc.derivatives.Df = Df + compose(dualize(d),Hf);
     sos_soc.derivatives.Dg = Dg;
 
     % SOS options
