@@ -4,7 +4,7 @@
 %
 % SPDX-License-Identifier: GPL-3.0-only
 
-function m = sdp_mat(~,V,Ks,scale,dim)
+function m = sdp_mat(V,Ks,scale,dim)
 % Index-based lower-triangular de-vectorization for semi-definite matrices.
 %
 % This function takes a matrix

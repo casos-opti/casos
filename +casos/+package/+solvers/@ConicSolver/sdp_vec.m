@@ -4,7 +4,7 @@
 %
 % SPDX-License-Identifier: GPL-3.0-only
 
-function [v,i,j,k,l] = sdp_vec(~,M,Ks,scale,dim)
+function [v,i,j,k,l] = sdp_vec(M,Ks,scale,dim)
 % Index-based lower-triangular vectorization for semi-definite matrices.
 %
 % This function takes a matrix
@@ -46,7 +46,7 @@ function [v,i,j,k,l] = sdp_vec(~,M,Ks,scale,dim)
 % (k,l) corresponding to the lower-triangular elements Mij(k,l). Parameters
 % apply as above.
 
-if nargin > 4
+if nargin > 3
     % dimension provided, nothing to do
 elseif isrow(M)
     % row vector blocks only
