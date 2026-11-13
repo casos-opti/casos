@@ -56,14 +56,15 @@ lag_fg = sdp.f + sum(lam_g.*g);
 % Lagrangian of matrix constraints
 lag_Ak = cell(1,length(Ng.psd));
 
+scale = 2;
 % gradients of objective and constraints w.r.t. (x,Y)
-df = ConicSolver.sdp_vec(gradient(sdp.f,sdp.x),[ones(1,Nx.lin) Nx.psd],1,1);
-dg = ConicSolver.sdp_vec(jacobian(g,sdp.x)',[ones(1,Nx.lin) Nx.psd],1,1); % note: transpose of Jacobian
+df = ConicSolver.sdp_vec(gradient(sdp.f,sdp.x),[ones(1,Nx.lin) Nx.psd],scale,1);
+dg = ConicSolver.sdp_vec(jacobian(g,sdp.x),[ones(1,Nx.lin) Nx.psd],scale,2)'; % note: transpose of Jacobian
 dAk = cell(1,length(Ng.psd));
 dAki = cell(Nx.lin+sum(Nx.psd.^2),length(Ng.psd));
 
 % Hessian of Lagrangians w.r.t. (x,Y)
-Hlag_fg = sdp_vec2(hessian(lag_fg,sdp.x),[ones(1,Nx.lin) Nx.psd],1);
+Hlag_fg = sdp_vec2(hessian(lag_fg,sdp.x),[ones(1,Nx.lin) Nx.psd],scale);
 Hlag_Ak = cell(1,length(Ng.psd));
 
 spYk = cell(1,length(Nx.psd));
