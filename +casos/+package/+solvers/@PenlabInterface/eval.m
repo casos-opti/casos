@@ -72,23 +72,23 @@ end
 % retrieve solution
 sol.objx = problem.objx;
 sol.x = problem.x;
-sol.Y = problem.Y;
+if (problem.NY > 0), sol.Y = problem.Y; else, sol.Y = {}; end
 sol.con = zeros(problem.Neq+problem.Nineq,1);
-sol.A = []; %TODO
+sol.A = arrayfun(@(k) mconfun(sol.x,sol.Y,k,problem.userdata), 1:problem.NA, 'UniformOutput', false);
 sol.ux = zeros(problem.Nx,1);
-sol.UY = zeros(problem.NYnnz,1);
+sol.UY = cell(1,problem.NY); %TODO
 sol.ucon = zeros(problem.Neq+problem.Nineq,1);
-sol.UA = []; %problem.UA; %TODO
+sol.UA = arrayfun(@(k) problem.Amlt(k).*problem.UA{k}, 1:problem.NA, 'UniformOutput', false);
 
 % map solution
-sol.con(problem.eqmap) = problem.eqx;
-sol.con(problem.ineqmap) = problem.ineqx;
+sol.con(problem.eqmap) = problem.eqx - problem.eqshift;
+sol.con(problem.ineqmap) = problem.ineqmlt.*problem.ineqx - problem.ineqshift;
 sol.ux(problem.xboxmap) = problem.uxbox;
 sol.ucon(problem.eqmap) = problem.ueq;
 sol.ucon(problem.ineqmap) = problem.uineq;
 
 % parse solution
-argout = call(obj.ghan,struct2cell(sol));
+argout = call(obj.ghan,[{sol.objx sol.x} sol.Y {sol.con} sol.A {sol.ux} sol.UY {sol.ucon} sol.UA]);
 
 end
 

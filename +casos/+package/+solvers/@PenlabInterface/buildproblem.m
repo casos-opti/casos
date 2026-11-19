@@ -56,6 +56,10 @@ lag_fg = sdp.f + sum(lam_g.*g);
 % Lagrangian of matrix constraints
 lag_Ak = cell(1,length(Ng.psd));
 
+% label matrix constraints
+Astr = cell(1,length(Ng.psd));
+UAstr = cell(1,length(Ng.psd));
+
 scale = 2;
 % gradients of objective and constraints w.r.t. (x,Y)
 df = ConicSolver.sdp_vec(gradient(sdp.f,sdp.x),[ones(1,Nx.lin) Nx.psd],scale,1);
@@ -81,27 +85,26 @@ Y0k = cell(1,length(Nx.psd));
 
 % labels matrix variables
 Ystr = cell(1,length(Nx.psd));
+UYstr = cell(1,length(Nx.psd));
 % labels initial guesses
 Y0str = cell(1,length(Nx.psd));
 
 % parse PENLAB solution into (x,f,g,lam_x,lam_g,lam_p)
 sol.objx = casadi.MX.sym('objx');
 sol.x = casadi.MX.sym('x',Nx.lin);
-sol.Y = casadi.MX.sym('Y',sum(Nx.psd.^2));
+sol.Yk = cell(1,length(Nx.psd)); %casadi.MX.sym('Y',sum(Nx.psd.^2));
 sol.con = casadi.MX.sym('g',Ng.lin);
-sol.A = casadi.MX.sym('A',sum(Ng.psd.^2));
+sol.Ak = cell(1,length(Ng.psd)); %casadi.MX.sym('A',sum(Ng.psd.^2));
 sol.ux = casadi.MX.sym('ux',Nx.lin);
-sol.UY = casadi.MX.sym('UY',sum(Nx.psd.^2));
+sol.UYk = cell(1,length(Nx.psd)); %casadi.MX.sym('UY',sum(Nx.psd.^2));
 sol.ucon = casadi.MX.sym('ucon',Ng.lin);
-sol.UA = casadi.MX.sym('UA',sum(Ng.psd.^2));
+sol.UAk = cell(1,length(Ng.psd)); %casadi.MX.sym('UA',sum(Ng.psd.^2));
 
-% build solution data
-sol_x = [sol.x; sol.Y];
-sol_f = sol.objx;
-sol_g = [sol.con; sol.A];
-sol_lam_x = [sol.ux; sol.UY];
-sol_lam_g = [sol.ucon; sol.UA];
-sol_lam_p = NaN(size(sdp.p));
+% prepare solution data
+sol_Yk = cell(1,length(Nx.psd));
+sol_Ak = cell(1,length(Ng.psd));
+sol_UYk = cell(1,length(Nx.psd));
+sol_UAk = cell(1,length(Ng.psd));
 
 % loop over matrix variables
 for kk = 1:length(Nx.psd)
@@ -118,8 +121,16 @@ for kk = 1:length(Nx.psd)
     
     % label matrix variables
     Ystr{kk} = sprintf('Y_%g',kk);
+    UYstr{kk} = sprintf('UY_%g',kk);
     % label initial guess
     Y0str{kk} = sprintf('Y0_%g',kk);
+
+    % parse primal + dual solution
+    sol.Yk{kk} = casadi.MX.sym(Ystr{kk},size(Yk{kk}));
+    sol.UYk{kk} = casadi.MX.sym(UYstr{kk},size(Yk{kk}));
+    % vectorize solution data
+    sol_Yk{kk} = vec(sol.Yk{kk});
+    sol_UYk{kk} = vec(sol.UYk{kk});
 end
 
 % data for callback functions
@@ -143,6 +154,10 @@ for kk = 1:length(Ng.psd)
     % reshape multipliers
     lam_Ak{kk} = casadi.MX.sym(sprintf('lam_A%g',kk), size(spAk{kk})); %reshape(lam_Ak{kk},size(spAk{kk}));
 
+    % label matric constraint
+    Astr{kk} = sprintf('A_%g',kk);
+    UAstr{kk} = sprintf('UA_%g',kk);
+
     % gradient of matrix constraint (vectorized Y)
     dAk{kk} = ConicSolver.sdp_vec(jacobian(Ak{kk},sdp.x),[ones(1,Nx.lin) Nx.psd],1,2);
     % gradients w.r.t. single variables
@@ -156,10 +171,25 @@ for kk = 1:length(Ng.psd)
     % data for callback functions
     data.mconfun{kk} = casadi.Function('mcf',[{x} Yk {sdp.p}],Ak(kk),[{'x'} Ystr {'p'}],{'A'});
     data.mconlagrhess{kk} = casadi.Function('mclh',[{x} Yk lam_Ak(kk) {sdp.p}],Hlag_Ak(kk),[{'x'} Ystr {'lam_A' 'p'}],{'ddMCL'});
+
+    % parse constraints + multipliers
+    sol.Ak{kk} = casadi.MX.sym(Astr{kk},size(Ak{kk}));
+    sol.UAk{kk} = casadi.MX.sym(UAstr{kk},size(Ak{kk}));
+    % vectorize solution data
+    sol_Ak{kk} = vec(sol.Ak{kk});
+    sol_UAk{kk} = vec(sol.UAk{kk});
 end
 
 % data for callack function
 data.mcongrad = cellfun(@(dA) casadi.Function('mcg',[{x} Yk {sdp.p}],{dA},[{'x'} Ystr {'p'}],{'dA'}), dAki, 'UniformOutput', false);
+
+% build solution data
+sol_x = vertcat(sol.x,sol_Yk{:});
+sol_f = sol.objx;
+sol_g = vertcat(sol.con,sol_Ak{:});
+sol_lam_x = vertcat(sol.ux,sol_UYk{:});
+sol_lam_g = vertcat(sol.ucon,sol_UAk{:});
+sol_lam_p = NaN(size(sdp.p));
 
 % options for Casadi functions
 % NOTE: As per Casadi v3.6.5, functions' input and output names 
@@ -174,7 +204,11 @@ obj.fhan = casadi.Function('f', ...
         [{'x0'} Y0str 'p' 'lbx' 'ubx' 'lbg' 'ubg'], fopt);
 
 % return solution
-obj.ghan = casadi.Function('g',struct2cell(sol),{sol_x sol_f sol_g sol_lam_x sol_lam_g sol_lam_p},fieldnames(sol),obj.names_out,fopt);
+obj.ghan = casadi.Function('g', ...
+        [{sol.objx sol.x} sol.Yk {sol.con} sol.Ak {sol.ux} sol.UYk {sol.ucon} sol.UAk], ...
+        {sol_x sol_f sol_g sol_lam_x sol_lam_g sol_lam_p}, ...
+        [{'objx' 'x'} Ystr {'con'} Astr {'ux'} UYstr {'ucon'} UAstr], ...
+        obj.names_out, fopt);
 
 % sparsity patterns
 % data.sparsity.A = spAk;
