@@ -10,6 +10,8 @@ function node = nlsossolInternal(name,solver,varargin)
 switch (solver)
     case 'sequential'
         node = casos.package.solvers.FilterLinesearch(name,varargin{:});
+    case 'penlab'
+        node = casos.package.solvers.NonlinearRelaxation(name,solver,varargin{:});
     otherwise
         error('No such nonlinear solver "%s".',solver)
 end
