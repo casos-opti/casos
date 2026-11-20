@@ -36,7 +36,7 @@ Ng_c = sum(Ng.psd.^2);
 % matrix decision variables
 Yk = cell(1,length(Nx.psd));
 % separate decision variables
-[x,Yk{:}] = separate(sdp.x,[Nx.lin Nx.psd.^2]);
+[x,Yk{:}] = separate(sdp.x,[Nx.lin; Nx.psd.^2]);
 
 % matrix constraints
 Ak = cell(size(Ng.psd));
@@ -44,12 +44,12 @@ Ak = cell(size(Ng.psd));
 lam_Ak = cell(size(Ng.psd));
 
 % separate constraints
-[g,Ak{:}] = separate(sdp.g,[Ng.lin Ng.psd.^2]);
+[g,Ak{:}] = separate(sdp.g,[Ng.lin; Ng.psd.^2]);
 % separate dual variables
 % [lam_Ak{:}] = separate(casadi.MX.sym('lam_A',Ng_c),Ng.psd.^2);
 
 % dual variables for element-wise constraints
-lam_g = casadi.MX.sym('lam_g',Ng.lin);
+lam_g = sdp.x.sym('lam_g',Ng.lin);
 
 % Lagrangian w/o matrix constraints
 lag_fg = sdp.f + sum(lam_g.*g);
@@ -109,7 +109,7 @@ sol_UAk = cell(1,length(Ng.psd));
 % loop over matrix variables
 for kk = 1:length(Nx.psd)
     % reshape variables
-    Yk{kk} = reshape(Yk{kk},Nx.psd([kk kk]));
+    Yk{kk} = reshape(Yk{kk},[Nx.psd(kk) Nx.psd(kk)]);
 
     % sparsity pattern
     spYk{kk} = sparsity(Yk{kk});
@@ -146,13 +146,13 @@ data.mconlagrhess = cell(1,length(Ng.psd));
 % loop over matrix constraints
 for kk = 1:length(Ng.psd)
     % reshape constraints
-    Ak{kk} = reshape(Ak{kk},Ng.psd([kk kk]));
+    Ak{kk} = reshape(Ak{kk},[Ng.psd(kk) Ng.psd(kk)]);
 
     % sparsity pattern
     spAk{kk} = sparsity(Ak{kk});
 
     % reshape multipliers
-    lam_Ak{kk} = casadi.MX.sym(sprintf('lam_A%g',kk), size(spAk{kk})); %reshape(lam_Ak{kk},size(spAk{kk}));
+    lam_Ak{kk} = sdp.x.sym(sprintf('lam_A%g',kk), size(spAk{kk})); %reshape(lam_Ak{kk},size(spAk{kk}));
 
     % label matric constraint
     Astr{kk} = sprintf('A_%g',kk);
