@@ -12,6 +12,9 @@ properties (Access=private)
 
     gram2sos;
     % sdp2gram;     not used yet
+
+    % number of variables in lower triangle
+    nnz_tril;
 end
 
 properties (Constant,Access=protected)

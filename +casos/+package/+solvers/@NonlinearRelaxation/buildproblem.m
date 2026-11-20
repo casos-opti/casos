@@ -39,8 +39,8 @@ Js = [false(Ml,1); true(Ms,1); true(Mds,1); true(Msds,1)];
 [Zcon_s,Ksdp_g_s,~,Mp_g,Md_g] = grambasis(sparsity(sos.g),Js,opts.newton_solver);
 
 % map lower-triangular matrix to Gram matrix
-map_tril_x = casos.package.solvers.ConicSolver.sdp_vec(casadi.DM.eye(sum(Ksdp_x_s.^2)),Ksdp_x_s,[],2);
-map_tril_g = casos.package.solvers.ConicSolver.sdp_vec(casadi.DM.eye(sum(Ksdp_g_s.^2)),Ksdp_g_s,[],2);
+map_tril_x = casos.package.solvers.ConicSolver.sdp_vec(casadi.DM.eye(sum(Ksdp_x_s.^2)),Ksdp_x_s,2,2);
+map_tril_g = casos.package.solvers.ConicSolver.sdp_vec(casadi.DM.eye(sum(Ksdp_g_s.^2)),Ksdp_g_s,2,2);
 
 % matrix decision variables for variables (lower triangular only)
 Qvar_G = casadi.SX.sym('P',sum(Ksdp_x_s.*(Ksdp_x_s+1)/2),1);
@@ -164,7 +164,7 @@ sdpopt.Kx.lin = nnz_lin_x+nnz_tril_x+nnz_tril_g;
 % end
 
 % number of linear cones in constraints
-sdpopt.Kc.lin = nnz_lin_g + nnz_sos_g;
+sdpopt.Kc.lin = (nnz_lin_g + nnz_sos_g);
 % dimensions of matrix constraints
 sdpopt.Kc.psd = [Ksdp_x_s; Ksdp_g_s];
 
@@ -183,6 +183,8 @@ obj.sparsity_f  = Zobj;
 obj.sparsity_g  = Zcon;
 obj.sparsity_gl = Zcon_l;
 obj.sparsity_gs = Zcon_s;
+% number of decision variables in lower triangle
+obj.nnz_tril = (nnz_tril_x + nnz_tril_g);
 
 % map SDP solution to SOS solution
 % symbolic SDP solution
