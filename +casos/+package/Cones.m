@@ -144,7 +144,7 @@ methods
         assert(has(obj,name), 'Unknown cone "%s".',name)
         % check if cone is specified
         if isfield(K,name)
-            d = K.(name);
+            d = K.(name)(:); % (vectorize if list)
         elseif strcmpi(obj.entries.type{name},'list')
             d = [];
         elseif strcmpi(obj.entries.type{name},'struct')
