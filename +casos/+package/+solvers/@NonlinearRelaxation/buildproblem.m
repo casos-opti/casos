@@ -73,7 +73,7 @@ nnz_gram_g = sum(Ksdp_g_s.^2);
 nnz_tril_x = sum(Ksdp_x_s.*(Ksdp_x_s+1)/2);
 nnz_tril_g = sum(Ksdp_g_s.*(Ksdp_g_s+1)/2);
 % number of SDP variables
-nnz_sdp_x = nnz_lin_x + nnz_gram_x;
+% nnz_sdp_x = nnz_lin_x + nnz_gram_x;
 
 assert(numel(Qvar) == (nnz_lin_x + nnz_sos_x), 'Sum-of-squares decision variables must be in Gram form.')
 
@@ -85,7 +85,7 @@ if (Nds + Nsds + Mds + Msds) > 0
     error('Not implemented.')
     % permute_x = process_reorder(Qvar_G,Qcon_G,Ksdp_x_s,Ksdp_g_s,Qvar_l,Ns,Ms,Nds,Mds)';
 else
-    permute_x = speye(nnz_sdp_x + nnz_tril_g);
+    permute_x = speye(nnz_lin_x + nnz_tril_x + nnz_tril_g);
 end
 
 % % replace sum-of-squares decision variables
