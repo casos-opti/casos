@@ -42,11 +42,6 @@ Js = [false(Ml,1); true(Ms,1); true(Mds,1); true(Msds,1)];
 map_tril_x = casos.package.solvers.ConicSolver.sdp_vec(casadi.DM.eye(sum(Ksdp_x_s.^2)),Ksdp_x_s,2,2);
 map_tril_g = casos.package.solvers.ConicSolver.sdp_vec(casadi.DM.eye(sum(Ksdp_g_s.^2)),Ksdp_g_s,2,2);
 
-% matrix decision variables for variables (lower triangular only)
-Qvar_G = casadi.SX.sym('P',sum(Ksdp_x_s.*(Ksdp_x_s+1)/2),1);
-% matrix decision variables for constraints
-Qcon_G = casadi.SX.sym('Q',sum(Ksdp_g_s.*(Ksdp_g_s+1)/2),1);
-
 % linear decision variables
 [Qvar_l,Zvar_l] = poly2basis(sos.x,~Is); % TODO: internal
 % linear constraints
@@ -58,7 +53,9 @@ Zcon_l = basis(sos.g,~Js);
 
 % get combined variables / constraints
 [Qvar,Zvar] = poly2basis(sos.x);
-[Qcon,Zcon] = poly2basis(sos.g,[Zcon_l; Zcon_s]);
+Qcon_l = poly2basis(sos.g(~Js),Zcon_l);
+Qcon_s = poly2basis(sos.g(Js),Zcon_s);
+[Qcon,Zcon] = deal([Qcon_l;Qcon_s], [Zcon_l;Zcon_s]);
 
 % number of linear variables / constraints
 nnz_lin_x = nnz(Zvar_l);
@@ -74,19 +71,7 @@ nnz_tril_x = sum(Ksdp_x_s.*(Ksdp_x_s+1)/2);
 nnz_tril_g = sum(Ksdp_g_s.*(Ksdp_g_s+1)/2);
 % number of SDP variables
 % nnz_sdp_x = nnz_lin_x + nnz_gram_x;
-
-assert(numel(Qvar) == (nnz_lin_x + nnz_sos_x), 'Sum-of-squares decision variables must be in Gram form.')
-
-% matrix decision variables
-Qvar_sdp = [Qvar_l; Qvar_G];
-
-if (Nds + Nsds + Mds + Msds) > 0
-    % create reordering map (for DSOS/SDSOS)
-    error('Not implemented.')
-    % permute_x = process_reorder(Qvar_G,Qcon_G,Ksdp_x_s,Ksdp_g_s,Qvar_l,Ns,Ms,Nds,Mds)';
-else
-    permute_x = speye(nnz_lin_x + nnz_tril_x + nnz_tril_g);
-end
+nnz_null_g = 0;
 
 % % replace sum-of-squares decision variables
 % % and pre-compute derivatives
@@ -109,67 +94,155 @@ end
 %     Dg = op2basis(sos.derivatives.Dg,Zvar,Zcon);
 % end
 
-% create CasADi functions for objective and constraints
-sosprob_f = casadi.Function('sos_f', {Qvar}, {Qobj}, struct('allow_free', true));
-sosprob_g = casadi.Function('sos_g', {Qvar}, {Qcon}, struct('allow_free', true));
-% sosprob_f = casadi.Function('sos_f', {Qvar}, {Hf Df Qobj}, struct('allow_free', true));
-% sosprob_g = casadi.Function('sos_g', {Qvar}, {Dg Qcon}, struct('allow_free', true));
-
-% map sum-of-squares decision variables to matrix variables
-map_x = blkdiag(speye(nnz_lin_x), Mp_x*map_tril_x);
-Qvar_mapped = map_x*Qvar_sdp;
-
-% evaluate functions
-[sdp_f] = sosprob_f(Qvar_mapped);
-[sdp_g] = sosprob_g(Qvar_mapped);
-% [sdp_Hf, sdp_Jf, sdp_f] = sosprob_f(Qvar_mapped);
-% [sdp_Jg, sdp_g] = sosprob_g(Qvar_mapped);
-
-% map sum-of-squares constraints to matrix variables
-map_g = blkdiag(sparse(nnz_lin_g,0), Mp_g*map_tril_g);
-
-% build SDP problem
-sdp.x = permute_x'*[Qvar_sdp; Qcon_G];
-sdp.f = sdp_f;
-sdp.g = [sdp_g - map_g*Qcon_G; map_tril_x*Qvar_G; map_tril_g*Qcon_G];
-sdp.p = Qpar;
-
-% % store derivatives
-% sdp.derivatives.Hf = permute_x(1:nnz_sdp_x,:)'*map_x'*sdp_Hf*map_x*permute_x(1:(nnz_sdp_x),:);
-% sdp.derivatives.Jf = sdp_Jf*map_x*permute_x(1:nnz_sdp_x,:);
-% sdp.derivatives.Jg = sdp_Jg*map_x*permute_x(1:nnz_sdp_x,:)-map_g*permute_x(nnz_sdp_x+1:end,:);
-
 % SDP options
 sdpopt = opts.sdpsol_options;
 
-% define the cones in the sdp level
-sdpopt.Kx.lin = nnz_lin_x+nnz_tril_x+nnz_tril_g;
+switch (opts.representation)
+    case {'implicit'}
+        % implicit (kernel) representation
+        assert(numel(Qvar) == (nnz_lin_x + nnz_sos_x), 'Sum-of-squares decision variables must be in Gram form.')
 
-% % split the matrices using mat2cell
-% cell_Kmat_x = mat2cell(Ksdp_x_s, [Ns Nds Nsds], 1);
-% cell_Kmat_g = mat2cell(Ksdp_g_s, [Ms Mds Msds], 1);
-% 
-% % split and assign to struct fields
-% if ~isempty(cell_Kmat_x{1}) || ~isempty(cell_Kmat_g{1})
-%     % PSD cones
-%     sdpopt.Kx.psd = [cell_Kmat_x{1}; cell_Kmat_g{1}];
-% end
-% if ~isempty(cell_Kmat_x{2}) || ~isempty(cell_Kmat_g{2})
-%     % DD cones
-%     sdpopt.Kx.dd  = [cell_Kmat_x{2}; cell_Kmat_g{2}];
-% end
-% if ~isempty(cell_Kmat_x{3}) || ~isempty(cell_Kmat_g{3})
-%     % SDD cones
-%     sdpopt.Kx.sdd = [cell_Kmat_x{3}; cell_Kmat_g{3}];
-% end
+        % matrix decision variables for variables (lower triangular only)
+        Qvar_G = casadi.SX.sym('P',sum(Ksdp_x_s.*(Ksdp_x_s+1)/2),1);
+        % matrix decision variables for constraints
+        Qcon_G = casadi.SX.sym('Q',sum(Ksdp_g_s.*(Ksdp_g_s+1)/2),1);
+        
+        % matrix decision variables
+        Qvar_sdp = [Qvar_l; Qvar_G];
+        
+        if (Nds + Nsds + Mds + Msds) > 0
+            % create reordering map (for DSOS/SDSOS)
+            error('Not implemented.')
+            % permute_x = process_reorder(Qvar_G,Qcon_G,Ksdp_x_s,Ksdp_g_s,Qvar_l,Ns,Ms,Nds,Mds)';
+        else
+            permute_x = speye(nnz_lin_x + nnz_tril_x + nnz_tril_g);
+        end
 
-% number of linear cones in constraints
-sdpopt.Kc.lin = (nnz_lin_g + nnz_sos_g);
-% dimensions of matrix constraints
-sdpopt.Kc.psd = [Ksdp_x_s; Ksdp_g_s];
+        % create CasADi functions for objective and constraints
+        sosprob_f = casadi.Function('sos_f', {Qvar}, {Qobj}, struct('allow_free', true));
+        sosprob_g = casadi.Function('sos_g', {Qvar}, {Qcon}, struct('allow_free', true));
+        % sosprob_f = casadi.Function('sos_f', {Qvar}, {Hf Df Qobj}, struct('allow_free', true));
+        % sosprob_g = casadi.Function('sos_g', {Qvar}, {Dg Qcon}, struct('allow_free', true));
+        
+        % map sum-of-squares decision variables to matrix variables
+        map_x = blkdiag(speye(nnz_lin_x), Mp_x*map_tril_x);
+        Qvar_mapped = map_x*Qvar_sdp;
+        
+        % evaluate functions
+        [sdp_f] = sosprob_f(Qvar_mapped);
+        [sdp_g] = sosprob_g(Qvar_mapped);
+        % [sdp_Hf, sdp_Jf, sdp_f] = sosprob_f(Qvar_mapped);
+        % [sdp_Jg, sdp_g] = sosprob_g(Qvar_mapped);
+        
+        % map sum-of-squares constraints to matrix variables
+        map_g = blkdiag(sparse(nnz_lin_g,0), Mp_g*map_tril_g);
+        
+        % build SDP problem
+        sdp.x = permute_x'*[Qvar_sdp; Qcon_G];
+        sdp.f = sdp_f;
+        sdp.g = [sdp_g - map_g*Qcon_G; map_tril_x*Qvar_G; map_tril_g*Qcon_G];
+        sdp.p = Qpar;
+        
+        % % store derivatives
+        % sdp.derivatives.Hf = permute_x(1:nnz_sdp_x,:)'*map_x'*sdp_Hf*map_x*permute_x(1:(nnz_sdp_x),:);
+        % sdp.derivatives.Jf = sdp_Jf*map_x*permute_x(1:nnz_sdp_x,:);
+        % sdp.derivatives.Jg = sdp_Jg*map_x*permute_x(1:nnz_sdp_x,:)-map_g*permute_x(nnz_sdp_x+1:end,:);
 
-% % inverse permutation of Hessian for Cholesky decomposition
-% sdpopt.hessian_permute = map_x*permute_x(1:(nnz_sdp_x),:);
+        % define the cones in the sdp level
+        sdpopt.Kx.lin = nnz_lin_x+nnz_tril_x+nnz_tril_g;
+        
+        % % split the matrices using mat2cell
+        % cell_Kmat_x = mat2cell(Ksdp_x_s, [Ns Nds Nsds], 1);
+        % cell_Kmat_g = mat2cell(Ksdp_g_s, [Ms Mds Msds], 1);
+        % 
+        % % split and assign to struct fields
+        % if ~isempty(cell_Kmat_x{1}) || ~isempty(cell_Kmat_g{1})
+        %     % PSD cones
+        %     sdpopt.Kx.psd = [cell_Kmat_x{1}; cell_Kmat_g{1}];
+        % end
+        % if ~isempty(cell_Kmat_x{2}) || ~isempty(cell_Kmat_g{2})
+        %     % DD cones
+        %     sdpopt.Kx.dd  = [cell_Kmat_x{2}; cell_Kmat_g{2}];
+        % end
+        % if ~isempty(cell_Kmat_x{3}) || ~isempty(cell_Kmat_g{3})
+        %     % SDD cones
+        %     sdpopt.Kx.sdd = [cell_Kmat_x{3}; cell_Kmat_g{3}];
+        % end
+        
+        % number of linear cones in constraints
+        sdpopt.Kc.lin = (nnz_lin_g + nnz_sos_g);
+        % dimensions of matrix constraints
+        sdpopt.Kc.psd = [Ksdp_x_s; Ksdp_g_s];
+        
+        % % inverse permutation of Hessian for Cholesky decomposition
+        % sdpopt.hessian_permute = map_x*permute_x(1:(nnz_sdp_x),:);
+
+        % map SDP solution to SOS solution
+        % symbolic SDP solution
+        sdpsol.x = casadi.SX.sym('sol_x',size(sdp.x));
+        sdpsol.f = casadi.SX.sym('sol_f');
+        sdpsol.g = casadi.SX.sym('sol_g',size(sdp.g));
+        sdpsol.lam_x = casadi.SX.sym('sol_lam_x',size(sdp.x));
+        sdpsol.lam_g = casadi.SX.sym('sol_lam_g',size(sdp.g));
+        sdpsol.lam_p = casadi.SX.sym('sol_lam_p',size(sdp.p));
+        
+        % coordinates of SOS solution
+        sossol.x = blkdiag(speye(nnz_lin_x), Mp_x*map_tril_x, sparse(0,nnz_tril_g))*permute_x*sdpsol.x;
+        sossol.f = sdpsol.f;
+        sossol.g = [
+            blkdiag(speye(nnz_lin_g), sparse(0,nnz_sos_g+nnz_gram_x+nnz_gram_g))*sdpsol.g
+            blkdiag(sparse(0,nnz_lin_x+nnz_tril_x),  Mp_g*map_tril_g)*permute_x*sdpsol.x
+        ];
+        sossol.lam_x = [
+            blkdiag(speye(nnz_lin_x), sparse(0,nnz_tril_x+nnz_tril_g))*permute_x*sdpsol.lam_x
+            blkdiag(sparse(0,nnz_lin_g+nnz_sos_g), Md_x, sparse(0,nnz_gram_g))*sdpsol.lam_g
+        ];
+        sossol.lam_g = blkdiag(speye(nnz_lin_g), sparse(0,nnz_sos_g+nnz_gram_x), Md_g)*sdpsol.lam_g;
+
+    case {'explicit'}
+        % explicit (image) representation
+        assert(nnz_sos_x == 0, 'Sum-of-squares decision variables not supported.')
+
+        % support for sum-of-squares constraints
+        supp_g = pinv(Mp_g*map_tril_g)*Qcon_s;
+        % basis (null space) for sum-of-squares constraints
+        null_g = nullspace(Mp_g*map_tril_g);
+
+        nnz_null_g = size(null_g,2);
+
+        % parameters for sum-of-squares constraints
+        gen_g = casadi.SX.sym('gen',nnz_null_g,1);
+
+        % build SDP problem
+        sdp.x = [Qvar; gen_g];
+        sdp.f = Qobj;
+        sdp.g = [Qcon_l; map_tril_g*(supp_g + null_g*gen_g)];
+        sdp.p = Qpar;
+
+        % define the cones in the SDP problem
+        sdpopt.Kx.lin = (nnz_lin_x + nnz_null_g);
+        sdpopt.Kc.lin = nnz_lin_g;
+        sdpopt.Kc.psd = Ksdp_g_s;
+
+        % map SDP solution to SOS solution
+        % symbolic SDP solution
+        sdpsol.x = casadi.SX.sym('sol_x',size(sdp.x));
+        sdpsol.f = casadi.SX.sym('sol_f');
+        sdpsol.g = casadi.SX.sym('sol_g',size(sdp.g));
+        sdpsol.lam_x = casadi.SX.sym('sol_lam_x',size(sdp.x));
+        sdpsol.lam_g = casadi.SX.sym('sol_lam_g',size(sdp.g));
+        sdpsol.lam_p = casadi.SX.sym('sol_lam_p',size(sdp.p));
+
+        % coordinates of SOS solution
+        sossol.x = blkdiag(speye(nnz_lin_x), sparse(0,nnz_null_g))*sdpsol.x;
+        sossol.f = sdpsol.f;
+        sossol.g = blkdiag(speye(nnz_lin_g), Mp_g)*sdpsol.g;
+        sossol.lam_x = blkdiag(speye(nnz_lin_x), sparse(0,nnz_null_g))*sdpsol.lam_x;
+        sossol.lam_g = blkdiag(speye(nnz_lin_g), Md_g)*sdpsol.lam_g;
+
+    otherwise
+        error('Unknown representation "%s".', opts.representation)
+end
 
 % initialize nonlinear SDP solver
 obj.sdpsolver = casos.package.solvers.nlsdpsolInternal('nlSDP',solver,sdp,sdpopt);
@@ -185,28 +258,8 @@ obj.sparsity_gl = Zcon_l;
 obj.sparsity_gs = Zcon_s;
 % number of decision variables in lower triangle
 obj.nnz_tril = (nnz_tril_x + nnz_tril_g);
-
-% map SDP solution to SOS solution
-% symbolic SDP solution
-sdpsol.x = casadi.SX.sym('sol_x',size(sdp.x));
-sdpsol.f = casadi.SX.sym('sol_f');
-sdpsol.g = casadi.SX.sym('sol_g',size(sdp.g));
-sdpsol.lam_x = casadi.SX.sym('sol_lam_x',size(sdp.x));
-sdpsol.lam_g = casadi.SX.sym('sol_lam_g',size(sdp.g));
-sdpsol.lam_p = casadi.SX.sym('sol_lam_p',size(sdp.p));
-
-% % coordinates of SOS solution
-sossol.x = blkdiag(speye(nnz_lin_x), Mp_x*map_tril_x, sparse(0,nnz_tril_g))*permute_x*sdpsol.x;
-sossol.f = sdpsol.f;
-sossol.g = [
-    blkdiag(speye(nnz_lin_g), sparse(0,nnz_sos_g+nnz_gram_x+nnz_gram_g))*sdpsol.g
-    blkdiag(sparse(0,nnz_lin_x+nnz_tril_x),  Mp_g*map_tril_g)*permute_x*sdpsol.x
-];
-sossol.lam_x = [
-    blkdiag(speye(nnz_lin_x), sparse(0,nnz_tril_x+nnz_tril_g))*permute_x*sdpsol.lam_x
-    blkdiag(sparse(0,nnz_lin_g+nnz_sos_g), Md_x, sparse(0,nnz_gram_g))*sdpsol.lam_g
-];
-sossol.lam_g = blkdiag(speye(nnz_lin_g), sparse(0,nnz_sos_g+nnz_gram_x), Md_g)*sdpsol.lam_g;
+% number of generators
+obj.nnz_null = (nnz_null_g);
 
 % options for Casadi functions
 % NOTE: As per Casadi v3.6.5, functions' input and output names 

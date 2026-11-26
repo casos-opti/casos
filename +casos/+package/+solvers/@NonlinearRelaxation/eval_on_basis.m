@@ -12,13 +12,28 @@ function argout = eval_on_basis(obj,argin)
 % TODO: handle SOS inputs
 [x0,p,lbx,ubx,~,lbg,ubg] = argin{:};
 
-% prepare arguments to SDP
-args.x0 = casadi.DM([x0; ones(obj.nnz_tril,1)]); %TODO: initial guess?
-args.p = casadi.DM(p);
-args.lbx = casadi.DM([lbx; -inf(obj.nnz_tril,1)]);
-args.ubx = casadi.DM([ubx; +inf(obj.nnz_tril,1)]);
-args.lbg = casadi.DM([lbg; sparse(nnz(obj.sparsity_gs),1)]);
-args.ubg = casadi.DM([ubg; sparse(nnz(obj.sparsity_gs),1)]);
+switch (obj.opts.representation)
+    case {'implicit'}
+        % prepare arguments to SDP (kernel representation)
+        args.x0 = casadi.DM([x0(1:nnz(obj.sparsity_xl)); ones(obj.nnz_tril,1)]); %TODO: initial guess?
+        args.p = casadi.DM(p);
+        args.lbx = casadi.DM([lbx; -inf(obj.nnz_tril,1)]);
+        args.ubx = casadi.DM([ubx; +inf(obj.nnz_tril,1)]);
+        args.lbg = casadi.DM([lbg; sparse(nnz(obj.sparsity_gs),1)]);
+        args.ubg = casadi.DM([ubg; sparse(nnz(obj.sparsity_gs),1)]);
+
+    case {'explicit'}
+        % prepare arguments to SDP (image representation)
+        args.x0 = casadi.DM([x0; zeros(obj.nnz_null,1)]);
+        args.p = casadi.DM(p);
+        args.lbx = casadi.DM([lbx; -inf(obj.nnz_null,1)]);
+        args.ubx = casadi.DM([ubx; +inf(obj.nnz_null,1)]);
+        args.lbg = casadi.DM(lbg);
+        args.ubg = casadi.DM(ubg);
+
+    otherwise
+        error('Notify the developers.')
+end
 
 % call SDP solver
 sdpsol = call(obj.sdpsolver, args);
