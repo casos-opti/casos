@@ -9,6 +9,12 @@ function argout = eval(obj,argin)
 
 penm = obj.penm;
 
+% copy user-defined parameters (debug)
+fn = fieldnames(obj.opts.penlab_prob);
+for i = 1:length(fn)
+    penm.(fn{i}) = obj.opts.penlab_prob.(fn{i});
+end
+
 % initialize matrix variables
 Y0k = cell(penm.NY,1);
 

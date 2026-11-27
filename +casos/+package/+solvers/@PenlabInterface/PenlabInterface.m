@@ -19,7 +19,8 @@ end
 
 properties (Constant, Access=protected)
     penlab_options = [casos.package.solvers.NonlinearSDPSolver.nlsdpsol_options
-        {'penlab', 'Options structure passed to PENLAB.'}
+        {'penlab', 'Options structure passed to PENLAB.'
+         'penlab_prob', 'PENLAB problem structure fields for debug.'}
     ];
 end
 
@@ -43,6 +44,7 @@ methods
 
         % default options
         if ~isfield(obj.opts,'penlab'), obj.opts.penlab = struct; end
+        if ~isfield(obj.opts,'penlab_prob'), obj.opts.penlab_prob = struct; end
     end
 
     function s = stats(obj)
