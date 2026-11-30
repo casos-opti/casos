@@ -292,9 +292,7 @@ while iter <= obj.opts.max_iter
     stats.single_iterations{iter}.d_ldx        = gradLag_k;
     stats.single_iterations{iter}.scaled_d_ldx = scaled_gradLag_k;
     
-   
-    % store counter of current iterate
-    stats.single_iterations{iter}.counter_restoration_calls = counter_restoration_calls; 
+  
 
     % initialize work statistics of the NEXT entry
     stats.single_iterations{iter+1}.counter_correction_calls        = 0;
@@ -482,7 +480,7 @@ while iter <= obj.opts.max_iter
     end
 
     % store counter in statistics structure
-    stats.single_iterations{iter}.counter_restoration_calls = counter_restoration_calls; 
+    % stats.single_iterations{iter}.counter_restoration_calls = counter_restoration_calls; 
     
     % return last solution
     if ~isempty(sol_qp)
@@ -514,6 +512,10 @@ while iter <= obj.opts.max_iter
 
 end % end of while loop
 
+
+% store counter
+stats.counter_restoration_calls = counter_restoration_calls; 
+
 % evaluate first-order optimality and termination threshold once for the final iterate
 gradLag_k = full(obj.eval_gradLag(x_k,p0,dual_k));
 [~,~,opt_thres_self] = obj.eval_termination(f_x_k, full(obj.eval_gradLag_inf_norm(x_k,p0,dual_k)), gradLag_k, delta_xi_double, obj.opts.tolerance_opt);
@@ -533,7 +535,7 @@ if iter > obj.opts.max_iter || time_limit_reached
     if ~isfield(stats.single_iterations{iter}.time_stats,'eval_kkt_con_time')
     stats.single_iterations{iter}.time_stats.eval_kkt_con_time = 0;
     end
-    stats.single_iterations{iter}.counter_restoration_calls = counter_restoration_calls;
+    % stats.single_iterations{iter}.counter_restoration_calls = counter_restoration_calls;
 end
 
 % final display output for user
