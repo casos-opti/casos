@@ -183,18 +183,21 @@ sdpsol.lam_x = casadi.SX.sym('sol_lam_x',size(sdp.x));
 sdpsol.lam_g = casadi.SX.sym('sol_lam_g',size(sdp.g));
 sdpsol.lam_p = casadi.SX.sym('sol_lam_p',size(sdp.p));
 
-% % coordinates of SOS solution
-sossol.x = blkdiag(speye(nnz_lin_x), Mp_x, sparse(0,nnz_gram_g))*permute_x*sdpsol.x;
+% constant maps from SDP variables (cone-ordered) to SOS coordinates
+% NOTE: permute_x is the identity unless DSOS/SDSOS cones are present
+map_sol_x  = blkdiag(speye(nnz_lin_x), Mp_x, sparse(0,nnz_gram_g))*permute_x;
+map_sol_gs = blkdiag(sparse(0,nnz_lin_x+nnz_gram_x), Mp_g)*permute_x;
+map_dual_x = blkdiag(speye(nnz_lin_x), Md_x, sparse(0,nnz_gram_g))*permute_x;
+
+% coordinates of SOS solution
+sossol.x = map_sol_x*sdpsol.x;
 sossol.f = sdpsol.f;
-sossol.g = [
-    blkdiag(speye(nnz_lin_g), sparse(0,nnz_sos_g))*sdpsol.g
-    blkdiag(sparse(0,nnz_lin_x+nnz_gram_x),  Mp_g)*permute_x*sdpsol.x
-];
-sossol.lam_x = blkdiag(speye(nnz_lin_x), Md_x, sparse(0,nnz_gram_g))*permute_x*sdpsol.lam_x;
-sossol.lam_g = [
-    blkdiag(speye(nnz_lin_g), sparse(0,nnz_sos_g))*sdpsol.lam_g
-    blkdiag(sparse(0,nnz_lin_x+nnz_gram_x),  Md_g)*permute_x*sdpsol.lam_x
-];
+sossol.g = [sdpsol.g(1:nnz_lin_g); map_sol_gs*sdpsol.x];
+sossol.lam_x = map_dual_x*sdpsol.lam_x;
+
+% multipliers of SDP equality constraints, ordered as Zcon = [Zcon_l; Zcon_s]
+% (not recovered via Md_g, which loses duals of pruned monomials)
+sossol.lam_g = sdpsol.lam_g;
 
 % options for Casadi functions
 % NOTE: As per Casadi v3.6.5, functions' input and output names 

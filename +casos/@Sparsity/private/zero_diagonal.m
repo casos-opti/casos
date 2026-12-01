@@ -61,19 +61,16 @@ Lz(lin) = false;
 
 % update the mappings Mp and Md
 Mp = Mp*diag(idx(idx_static));
-Md = Md*diag(idx(idx_static));
 % remove empty columns
 empty_cols = ~any(Mp,1);
 Mp(:, empty_cols) = [];
-Md(:, empty_cols) = [];
-
-% update the Z
-% remove empty rows
 empty_rows  = ~any(Mp,2);
 remove_rows = full(empty_rows) & (~poly_in_basis);
 Mp(remove_rows, :) = [];
-Md(remove_rows, :) = [];
-% update output sparsity
+% get new Md using the least-norm (equivalent to pinv(Mp'))
+Md = spdiags(1./max(sum(Mp,2),1), 0, size(Mp,1), size(Mp,1)) * Mp;
+
+% update output sparsity Z
 [i, j, degmat] = Z.get_tuplet;
 keep_mono = ~remove_rows;
 Z = casos.Sparsity.tuplet(lp, 1, i(keep_mono), j(keep_mono), Z.indets, degmat(keep_mono,:));
