@@ -6,7 +6,7 @@
 
 function [Z,K_red,Mp,Md,info] = zero_diagonal(Lz, degmat, indets, S, I, idx, lp)
 
-[Z,K,Mp,Md] = gram_internal(Lz,degmat,indets);
+[Z,K,Mp] = gram_internal(Lz,degmat,indets);
 K_red = K;
 
 if isempty(K)
@@ -67,8 +67,9 @@ Mp(:, empty_cols) = [];
 empty_rows  = ~any(Mp,2);
 remove_rows = full(empty_rows) & (~poly_in_basis);
 Mp(remove_rows, :) = [];
-% get new Md using the least-norm (equivalent to pinv(Mp'))
-Md = spdiags(1./max(sum(Mp,2),1), 0, size(Mp,1), size(Mp,1)) * Mp;
+
+% return adjoint inverse
+Md = gram_dual(Mp);
 
 % update output sparsity Z
 [i, j, degmat] = Z.get_tuplet;

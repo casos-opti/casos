@@ -15,11 +15,13 @@ function [Z,K_red,Mp,Md,info] = newton_polytope(Lz, degmat, indets, S, I, idx, l
 K = full(sum(Lz,2));
 
 if isempty(K)
+    % nothing to do
     [Z,K_red,Mp,Md] = gram_internal(Lz,degmat,indets);
     info = struct('gram_reduced', K_red, 'gram_original', K_red, 'iterations', 0, 'time', 0);
     return; 
 end
 
+% else
 start_time = tic;
 
 % tolerance for feasibility
@@ -176,7 +178,7 @@ end
 Lz_red = horzcat(Lz_cell{:})';
 
 % rebuild the Gram matrix factorization for the reduced basis
-[Z,K_red,Mp,Md] = gram_internal(Lz,degmat,indets,Lz_red);
+[Z,K_red,Mp] = gram_internal(Lz,degmat,indets,Lz_red);
 
 % post-process output sparsity: remove rows of Mp/Md that became empty,
 % unless the corresponding monomial is still part of the original SOS basis
@@ -188,7 +190,9 @@ poly_in_basis_cell = arrayfun(@(i) ismember(Zmat(ZLmat(i,:),:), Smat(SLmat(i,:),
 poly_in_basis = vertcat(poly_in_basis_cell{:});
 remove_rows = full(empty_rows) & (~poly_in_basis);
 Mp(remove_rows, :) = [];
-Md(remove_rows, :) = [];
+
+% return adjoint inverse
+Md = gram_dual(Mp);
 
 % rebuild the monomial sparsity object Z with only the kept monomials
 [i, j, degmat] = Z.get_tuplet;
@@ -200,6 +204,5 @@ reduction_time = toc(start_time);
 
 % create info structure 
 info = struct('gram_reduced', K_red, 'gram_original', K, 'iterations', lp_counter, 'time', reduction_time);
-
 
 end
