@@ -11,6 +11,7 @@ K_red = K;
 
 if isempty(K)
     % nothing to do
+    Md = gram_dual(Mp);
     info = struct('reduced', K_red, 'original', K_red, 'iterations', 0, 'time', 0);
     return; 
 end
