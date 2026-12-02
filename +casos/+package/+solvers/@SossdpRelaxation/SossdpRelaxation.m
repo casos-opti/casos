@@ -44,7 +44,7 @@ methods
 
         % default options
         if ~isfield(obj.opts,'sdpsol_options'), obj.opts.sdpsol_options = struct; end
-        if ~isfield(obj.opts,'grambasis_reduction'), obj.opts.grambasis_reduction = 'newton-polytope'; end
+        if ~isfield(obj.opts,'grambasis_reduction'), obj.opts.grambasis_reduction = 'zero-diagonal'; end
         if ~isfield(obj.opts,'newton_solver'), obj.opts.newton_solver = solver; end
         
         % pass options to sdpsol

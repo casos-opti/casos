@@ -4,7 +4,7 @@
 %
 % SPDX-License-Identifier: GPL-3.0-only
 
-% Demonstrate monomial basis reduction through zero diagonal algorithm
+% Demonstrate monomial basis reduction
 
 x = casos.PS('x', 3, 1);
 f = casos.PS.sym('f');

@@ -168,7 +168,6 @@ for k = 1:numel(jj)
         keep(violation) = false;
         keep_cell{j} = keep;
     end
-
 end
 
 % collect the reduced monomial sets per polynomial into a single matrix
