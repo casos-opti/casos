@@ -17,7 +17,7 @@ K = full(sum(Lz,2));
 if isempty(K)
     % nothing to do
     [Z,K_red,Mp,Md] = gram_internal(Lz,degmat,indets);
-    info = struct('gram_reduced', K_red, 'gram_original', K_red, 'iterations', 0, 'time', 0);
+    info = struct('reduced', K_red, 'original', K_red, 'iterations', 0, 'time', 0);
     return; 
 end
 
@@ -203,6 +203,6 @@ Z = casos.Sparsity.tuplet(lp, 1, i(keep_mono), j(keep_mono), Z.indets, degmat(ke
 reduction_time = toc(start_time);
 
 % create info structure 
-info = struct('gram_reduced', K_red, 'gram_original', K, 'iterations', lp_counter, 'time', reduction_time);
+info = struct('reduced', K_red, 'original', K, 'iterations', lp_counter, 'time', reduction_time);
 
 end

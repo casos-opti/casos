@@ -99,6 +99,9 @@ switch (opts.reduction)
         % no reduction algorithm
         [Z,K,Mp,Md] = gram_internal(Lz,degmat,z.indets);
 
+        % create reduction info struct
+        reduction_info = struct('reduced',K,'original',K,'iterations',0,'time',0);
+
     case {'zero-diagonal'}
         % Zero Diagonal Algorithm
         %

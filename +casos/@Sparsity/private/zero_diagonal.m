@@ -10,10 +10,12 @@ function [Z,K_red,Mp,Md,info] = zero_diagonal(Lz, degmat, indets, S, I, idx, lp)
 K_red = K;
 
 if isempty(K)
-    info = struct('gram_reduced', K_red, 'gram_original', K_red, 'iterations', 0, 'time', 0);
+    % nothing to do
+    info = struct('reduced', K_red, 'original', K_red, 'iterations', 0, 'time', 0);
     return; 
 end
 
+% else
 start_time = tic;
 
 % indexes for later update of monomial basis
@@ -82,6 +84,6 @@ K_red = full(sum(Lz,2));
 reduction_time = toc(start_time);
 
 % create info structure 
-info = struct('gram_reduced', K_red, 'gram_original', K, 'iterations', iter, 'time', reduction_time);
+info = struct('reduced', K_red, 'original', K, 'iterations', iter, 'time', reduction_time);
 
 end
