@@ -15,6 +15,7 @@ g = [12+x(2)^2-2*x(1)^3*x(2)+2*x(2)*x(3)^2+x(1)^6-2*x(1)^3*x(3)^2+x(3)^4+x(1)^2*
     x(1)^4 + x(2)^4 - 2*x(1)^2*x(2)^2];
 
 sos = struct('x', f, 'g', g, 'f', f);
+opts = struct;
 
 % states + constraint are SOS cones
 opts.Kx.lin = 1;
@@ -43,6 +44,8 @@ tsol = timeit(@() S());
 
 fprintf('build time: %ds \n', tbld);
 fprintf('solve time: %ds \n', tsol);
-fprintf('reduction: %s \n', opts.grambasis_reduction);
-fprintf('Gram basis sizes:\n')
-disp(S.info.gram.Kc')
+fprintf('reduction: %s \n', S.info.reduction.algorithm);
+fprintf('original Gram basis sizes:\n')
+disp(S.info.reduction.original')
+fprintf('reduced Gram basis sizes:\n')
+disp(S.info.reduction.reduced')
