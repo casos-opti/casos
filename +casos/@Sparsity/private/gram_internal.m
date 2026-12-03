@@ -63,28 +63,20 @@ else
     K = full(sum(Lz,2));
 end
 
-% compute primal mapping
-% NOTE: Iuni only depends on the degree matrix
-[~,ic] = Iuni{:};
+if (nargout > 2)
+    % compute primal and dual mappings
+    % NOTE: Iuni only depends on the degree matrix
+    [~,ic] = Iuni{:};
+    
+    % enumerate nonzero elements in L' relative to nonzeros of Luni'
+    % NOTE: We use an internal MATLAB function here for speed-up 
+    % since the result of find is already sorted.
+    idx = ismembc2(sub2ind(size(Z.coeffs),ic(i),j), find(Z.coeffs));
+    % create mapping from nonzero elements of L to nonzero elements Luni
+    Mp = sparse(idx,1:nnz(L),1,nnz(Z.coeffs),nnz(L));
 
-% enumerate nonzero elements in L' relative to nonzeros of Luni'
-% NOTE: We use an internal MATLAB function here for speed-up 
-% since the result of find is already sorted.
-idx = ismembc2(sub2ind(size(Z.coeffs),ic(i),j), find(Z.coeffs));
-% create mapping from nonzero elements of L to nonzero elements Luni
-Mp = sparse(idx,1:nnz(L),1,nnz(Z.coeffs),nnz(L));
-
-% enumerate nonzero elements in L'
-% [il,jl] = find(Luni');
-% Innz = sparse(il,jl,1:nnz(Luni),length(id),lp);
-% create mapping from nonzero elements of L to nonzero elements Luni
-% ii = sub2ind(size(Luni'),ic(i),j);
-% Mp = sparse(Innz(ii),1:nnz(L),1,nnz(Luni),nnz(L));
-
-% return adjoint inverse
-row_sums = sum(Mp,2);
-% create mapping from nonzero elements of L to nonzero elements Luni
-% scaled by the number of times each element is mapped in Mp
-Md = sparse(idx,1:nnz(L),row_sums(idx).\1,nnz(Z.coeffs),nnz(L));
+    % return adjoint inverse
+    Md = gram_dual(Mp);
+end
 
 end

@@ -33,10 +33,14 @@ assert(m == (Ml + Ms + Mds + Msds), 'Dimension of Kc must be equal to number of 
 Is = [false(Nl,1); true(Ns,1); true(Nds,1); true(Nsds,1)];
 Js = [false(Ml,1); true(Ms,1); true(Mds,1); true(Msds,1)];
 
+% set options for Gram basis reduction
+gram_opts.reduction = opts.grambasis_reduction;
+gram_opts.solver    = opts.newton_solver;
+
 % obtain Gram basis for decision variables
-[Zvar_s,Ksdp_x_s,~,Mp_x,Md_x] = grambasis(sparsity(sos.x),Is,opts.newton_solver);
+[Zvar_s,Ksdp_x_s,~,Mp_x,Md_x] = grambasis(sparsity(sos.x),Is);
 % obtain Gram basis for sum-of-squares constraints
-[Zcon_s,Ksdp_g_s,~,Mp_g,Md_g] = grambasis(sparsity(sos.g),Js,opts.newton_solver);
+[Zcon_s,Ksdp_g_s,~,Mp_g,Md_g,reduction_info] = grambasis(sparsity(sos.g),Js,gram_opts);
 
 % matrix decision variables for variables
 Qvar_G = casadi.SX.sym('P',sum(Ksdp_x_s.^2),1);
@@ -179,18 +183,21 @@ sdpsol.lam_x = casadi.SX.sym('sol_lam_x',size(sdp.x));
 sdpsol.lam_g = casadi.SX.sym('sol_lam_g',size(sdp.g));
 sdpsol.lam_p = casadi.SX.sym('sol_lam_p',size(sdp.p));
 
-% % coordinates of SOS solution
-sossol.x = blkdiag(speye(nnz_lin_x), Mp_x, sparse(0,nnz_gram_g))*permute_x*sdpsol.x;
+% constant maps from SDP variables (cone-ordered) to SOS coordinates
+% NOTE: permute_x is the identity unless DSOS/SDSOS cones are present
+map_sol_x  = blkdiag(speye(nnz_lin_x), Mp_x, sparse(0,nnz_gram_g))*permute_x;
+map_sol_gs = blkdiag(sparse(0,nnz_lin_x+nnz_gram_x), Mp_g)*permute_x;
+map_dual_x = blkdiag(speye(nnz_lin_x), Md_x, sparse(0,nnz_gram_g))*permute_x;
+
+% coordinates of SOS solution
+sossol.x = map_sol_x*sdpsol.x;
 sossol.f = sdpsol.f;
-sossol.g = [
-    blkdiag(speye(nnz_lin_g), sparse(0,nnz_sos_g))*sdpsol.g
-    blkdiag(sparse(0,nnz_lin_x+nnz_gram_x),  Mp_g)*permute_x*sdpsol.x
-];
-sossol.lam_x = blkdiag(speye(nnz_lin_x), Md_x, sparse(0,nnz_gram_g))*permute_x*sdpsol.lam_x;
-sossol.lam_g = [
-    blkdiag(speye(nnz_lin_g), sparse(0,nnz_sos_g))*sdpsol.lam_g
-    blkdiag(sparse(0,nnz_lin_x+nnz_gram_x),  Md_g)*permute_x*sdpsol.lam_x
-];
+sossol.g = [sdpsol.g(1:nnz_lin_g); map_sol_gs*sdpsol.x];
+sossol.lam_x = map_dual_x*sdpsol.lam_x;
+
+% multipliers of SDP equality constraints, ordered as Zcon = [Zcon_l; Zcon_s]
+% (not recovered via Md_g, which loses duals of pruned monomials)
+sossol.lam_g = sdpsol.lam_g;
 
 % options for Casadi functions
 % NOTE: As per Casadi v3.6.5, functions' input and output names 
@@ -213,5 +220,8 @@ obj.gram2sos = casadi.Function('L', ...
 
 % Fill info struct
 obj.sosopt_info.gram = struct('Kx', Ksdp_x_s, 'Kc', Ksdp_g_s);
+
+% set the reduction info structure
+obj.sosopt_info.reduction = reduction_info;
 
 end
