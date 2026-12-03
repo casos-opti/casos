@@ -425,7 +425,7 @@ else
         {f_type_ls,armijo_ls,suff_decrease_ls});
 end
 
-obj.eval_constraint = casos.Function('f',{basis_nlsos_x,basis_nlsos_p}, {poly2basis(nlsos.g)});
+obj.eval_constraint = casos.Function('f',{basis_nlsos_x,basis_nlsos_p}, {poly2basis(nlsos.g, obj.sparsity_g)});
 
 obj.build_time_struct.t_build_eval_functions = toc(t_build_eval_functions_start);
 

@@ -420,6 +420,7 @@ while iter <= obj.opts.max_iter
             sol    = sol_qp;
 
             sol{1} = x_k;
+            sol{3} = obj.eval_constraint(x_k,p0);
             sol{5} = dual_k;
 
             break
@@ -434,9 +435,11 @@ while iter <= obj.opts.max_iter
         % zero hence return "old" iterate
         if feas_res_flag == 1
             sol{1} = x_k;
+            sol{3} = obj.eval_constraint(x_k,p0);
             sol{5} = dual_k;
         else
             sol{1} = sol_iter.x_k1;
+            sol{3} = obj.eval_constraint(sol_iter.x_k1,p0);
             sol{5} = sol_iter.dual_k1;
         end
 
@@ -494,7 +497,7 @@ while iter <= obj.opts.max_iter
     % exchange the primal/dual solution of QP with the accepted iterate
     sol{1} = sol_iter.x_k1;
     sol{2} = sol_iter.f_x_k1;
-    % sol{3} = obj.eval_constraint(sol_iter.x_k1,p0);
+    sol{3} = obj.eval_constraint(sol_iter.x_k1,p0);
     % dual variables estimated by underlying quadratic SDP
     sol{4} = sol_qp{4};
     sol{5} = sol_iter.dual_k1;
