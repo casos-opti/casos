@@ -21,9 +21,9 @@ SPDX-License-Identifier: GPL-3.0-only
 
 ### Downloads
 
-- All platforms: Stable [version 1.0.1](https://github.com/casos-opti/casos/releases/tag/v1.0.1)
+- All platforms: Stable [version 1.0.2](https://github.com/casos-opti/casos/releases/tag/v1.0.2)
 - CaΣoS [example package](https://github.com/casos-opti/casos-example-package)
-- [Reference values](https://github.com/casos-opti/casos/releases/download/latest/reference_values.mat) for unit tests
+- [Reference values](https://github.com/casos-opti/casos/releases/download/v1.0.2/reference_values.mat) for unit tests
 
 ### Quick links
 
@@ -41,7 +41,7 @@ If you use CaΣoS, please cite us:
 
 1. T. Cunis and J. Olucak, ‘CaΣoS: A nonlinear sum-of-squares optimization suite’, in _2025 American Control Conference_, (Denver, CO), pp. 1659–1666, 2025. [doi: 10.23919/ACC63710.2025.11107794](https://doi.org/10.23919/ACC63710.2025.11107794)
 
-2. J. Olucak and T. Cunis, ‘On the Practical Implementation of a Sequential Quadratic Programming Algorithm for Nonconvex Sum-of-squares Problems’, Pre-print. [arXiv: 2602.02394](https://arxiv.org/abs/2602.02394)
+2. J. Olucak and T. Cunis, ‘On the Practical Implementation of a Sequential Quadratic Programming Algorithm for Nonconvex Sum-of-squares Problems’, Preprint. [arXiv: 2602.02394](https://arxiv.org/abs/2602.02394)
 
 <details>
 
