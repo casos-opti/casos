@@ -11,6 +11,7 @@ function package_toolbox(version)
 % folder!
 
 assert(isfolder("+casos"), "Current folder must be casos root folder.")
+assert(startsWith(version, digitsPattern), "Provide version as digits only.")
 
 % ensure string
 version = string(version);
@@ -49,10 +50,15 @@ generate_metadata("temp",version);
 
 %% Create zip file
 % use temporary folder as root
-zip(join(["build/casos" version "matlab.zip"],"-"), [
+path = join(["build/casos" version "matlab.zip"],"-");
+
+zip(path, [
     "+casos"
     "demo"
     "LICENSES"
 ], "temp")
+
+%% Fini
+fprintf("CaΣoS v%s built into /build/casos-%s-matlab.zip\n", version, path);
 
 end
