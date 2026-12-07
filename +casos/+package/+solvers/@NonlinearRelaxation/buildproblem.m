@@ -33,10 +33,15 @@ assert(m == (Ml + Ms + Mds + Msds), 'Dimension of Kc must be equal to number of 
 Is = [false(Nl,1); true(Ns,1); true(Nds,1); true(Nsds,1)];
 Js = [false(Ml,1); true(Ms,1); true(Mds,1); true(Msds,1)];
 
-% obtain Gram basis for decision variables
-[Zvar_s,Ksdp_x_s,~,Mp_x,Md_x] = grambasis(sparsity(sos.x),Is,opts.newton_solver);
+
+% set options for Gram basis reduction
+gram_opts.reduction = opts.grambasis_reduction;
+gram_opts.solver    = opts.newton_solver;
+
+% % obtain Gram basis for decision variables
+[Zvar_s,Ksdp_x_s,~,Mp_x,Md_x] = grambasis(sparsity(sos.x),Is);
 % obtain Gram basis for sum-of-squares constraints
-[Zcon_s,Ksdp_g_s,~,Mp_g,Md_g] = grambasis(sparsity(sos.g),Js,opts.newton_solver);
+[Zcon_s,Ksdp_g_s,~,Mp_g,Md_g,reduction_info] = grambasis(sparsity(sos.g),Js,gram_opts);
 
 % map lower-triangular matrix to Gram matrix
 map_tril_x = casos.package.solvers.ConicSolver.sdp_vec(casadi.DM.eye(sum(Ksdp_x_s.^2)),Ksdp_x_s,2,2);

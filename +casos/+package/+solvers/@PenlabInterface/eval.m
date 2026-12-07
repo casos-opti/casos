@@ -44,19 +44,31 @@ penm.mcongrad = @mcongrad;       % matrix constraints derivative function handle
 penm.lagrhess = @lagrhess;       % Lagrangian hessian function handle
 penm.mconlagrhess = @mconlagrhess;  % matrix constraint Lagrangian hessian function handle
 
+
 % options to PENLAB
-penm.opts = obj.opts.penlab;
-% disable verbosity by default
-if ~isfield(penm.opts,'outlev'), penm.opts.outlev = 0; end
+opts = obj.opts.penlab;
+
+% c% disable verbosity by default
+if ~isfield(opts, 'outlev'), opts.outlev = 0; end
 
 % initialize PENLAB problem
 problem = penlab(penm);
-
-% solve
+problem.opts = opts;   % Internally, PENLAB uses 'allopts' where it merges the default and user setting
 flag = problem.solve;
 
 % set solver message
 obj.solver_stats.penlab_msg = problem.solvermsg{flag};
+obj.solver_stats.penlab_outer_iterations = problem.outiter;
+obj.solver_stats.penlab_inner_iterations = problem.initer;
+
+
+statFields = fieldnames(problem);
+for i = 1:numel(statFields)
+    name = statFields{i};
+    if startsWith(name, 'stats_')
+        obj.solver_stats.(['penlab_' name]) = problem.(name);
+    end
+end
 
 % check solver flag
 switch (flag)
