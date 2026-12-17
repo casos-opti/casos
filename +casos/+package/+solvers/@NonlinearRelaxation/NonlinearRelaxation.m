@@ -23,7 +23,7 @@ properties (Constant,Access=protected)
     nlsossdp_options = [casos.package.solvers.SosoptCommon.sosopt_options
         {'sdpsol_options', 'Options to be passed to the nonlinear SDP solver.'
          'newton_solver', 'Solver used for the Newton simplification (defaults to the one used in sdpsol)'
-         'gram_basis_reduction', 'Monomial reduction method.'
+         'grambasis_reduction', 'Monomial reduction method.'
          'representation', 'Method of representation for the Gram decomposition: implicit (default) or explicit.'}
     ];
 end
