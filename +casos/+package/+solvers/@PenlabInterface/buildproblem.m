@@ -160,8 +160,9 @@ for kk = 1:length(Ng.psd)
 
     % gradient of matrix constraint (vectorized Y)
     dAk{kk} = ConicSolver.sdp_vec(jacobian(Ak{kk},sdp.x),[ones(1,Nx.lin) Nx.psd],1,2);
+
     % gradients w.r.t. single variables
-    dAki(:,kk) = arrayfun(@(ii) reshape(dAk{kk}(:,ii),size(spAk{kk})), 1:size(dAk{kk},2), 'UniformOutput', false);
+    dAki(:,kk) = arrayfun(@(ii) reshape_or_empty(dAk{kk}(:,ii),spAk{kk}), 1:size(dAk{kk},2), 'UniformOutput', false);
 
     % Lagrangian of matrix constraints
     lag_Ak{kk} = trace(lam_Ak{kk}*Ak{kk});
@@ -263,6 +264,18 @@ obj.solver_info.numel_g = numel(g);
 obj.solver_info.nnz_Y = sum(cellfun(@nnz, Yk));
 obj.solver_info.nnz_A = sum(cellfun(@nnz, Ak));
 
+end
+
+function D = reshape_or_empty(dAi,sp)
+% Reshape derivative or return empty matrix.
+
+    if (nnz(dAi) > 0)
+        % reshape to sparsity
+        D = reshape(dAi,size(sp));
+    else
+        % return empty matrix
+        D = casadi.DM;
+    end
 end
 
 function varargout = separate(A,varargin)
