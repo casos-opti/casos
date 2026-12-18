@@ -65,8 +65,8 @@ obj.sparsity_gl = obj.solver_convex.sparsity_gl;
 obj.sparsity_gs = obj.solver_convex.sparsity_gs;
 
 % basis of decision variables and parameter (needed in either branch below)
-basis_nlsos_x = poly2basis(nlsos.x);
-basis_nlsos_p = poly2basis(nlsos.p);
+basis_nlsos_x = coordinates(nlsos.x);
+basis_nlsos_p = coordinates(nlsos.p);
 
 obj.build_time_struct.t_build_QP = toc(t_build_QP_start);
 
@@ -232,8 +232,8 @@ x_k1      = casos.PS.sym('x_k1',base_x);
 
 lagrangian = nlsos.f + dot(lam_gs,nlsos.g);
 
-basis_xk1    = poly2basis(x_k1);
-basis_lam_gs = poly2basis(lam_gs);
+basis_xk1    = coordinates(x_k1);
+basis_lam_gs = coordinates(lam_gs);
 
 % Langrangian casos function for evaluation
 obj.eval_L = casos.Function('L',{basis_nlsos_x,basis_nlsos_p,basis_lam_gs}, {lagrangian });
@@ -243,13 +243,13 @@ obj.eval_L = casos.Function('L',{basis_nlsos_x,basis_nlsos_p,basis_lam_gs}, {lag
 % Lagrangian, hence it is projected and differentiated only once.
 if ~strcmpi(obj.opts.hessian_approx,'damped_bfgs')
     % current work around, because poly. hessian does not output jacobian
-    [L_xx, dLdx0] = hessian(poly2basis(lagrangian), basis_nlsos_x);
+    [L_xx, dLdx0] = hessian(coordinates(lagrangian), basis_nlsos_x);
     obj.eval_Hessian = casos.Function('H',{basis_nlsos_x,basis_nlsos_p,basis_lam_gs}, { L_xx });
 else
-    dLdx0 = jacobian(poly2basis(lagrangian), basis_nlsos_x)';
+    dLdx0 = jacobian(coordinates(lagrangian), basis_nlsos_x)';
 end
 % search direction
-obj.eval_s = casos.Function('s',{basis_nlsos_x,basis_xk1,basis_nlsos_p}, { poly2basis( x_k1 - nlsos.x)});
+obj.eval_s = casos.Function('s',{basis_nlsos_x,basis_xk1,basis_nlsos_p}, { coordinates( x_k1 - nlsos.x)});
 
 % delta gradient of Langrangian
 dLdx = casos.Function('dLdx',{basis_nlsos_x,basis_nlsos_p,basis_lam_gs}, {dLdx0 });
@@ -283,13 +283,13 @@ t_build_eval_functions_start = tic;
 obj.eval_cost      = casos.Function('f',{basis_nlsos_x,basis_nlsos_p}, { full(nlsos.f) });
 
 % gradient cost
-obj.eval_gradCost  = casos.Function('f',{basis_nlsos_x,basis_nlsos_p}, { op2basis( Df ) });
+obj.eval_gradCost  = casos.Function('f',{basis_nlsos_x,basis_nlsos_p}, { coordinates( Df ) });
 
 % norm gradient langrangian
 obj.eval_gradLag =  casos.Function('f',{basis_nlsos_x,basis_nlsos_p,basis_lam_gs}, { norm(dLdx0,inf ) });
 
 % inf-norm of lambda*constraint
-obj.eval_gradLag_inf_norm  =  casos.Function('f',{basis_nlsos_x,basis_nlsos_p,basis_lam_gs}, { norm(dot(lam_gs,nlsos.g),inf) });
+obj.eval_gradLag_inf_norm  =  casos.Function('f',{basis_nlsos_x,basis_nlsos_p,basis_lam_gs}, { norm(full(dot(lam_gs,nlsos.g)),inf) });
 
 % step norms of primal and dual iterates
 xk_step  = casadi.SX.sym('x_k',nnz(base_x),1);
@@ -325,7 +325,7 @@ obj.scaled_nabla_L_inf = casadi.Function('f',{f_val,gln_val,gl_val,dxi_val, nabl
 x_star_dir = casos.PS.sym('x_star',base_x);
 
 % search direction
-obj.eval_nabla_f_dir = casos.Function('f',{basis_nlsos_x, poly2basis(x_star_dir), basis_nlsos_p}, ...
+obj.eval_nabla_f_dir = casos.Function('f',{basis_nlsos_x, coordinates(x_star_dir), basis_nlsos_p}, ...
                                           { dot(Df, x_star_dir - nlsos.x) });
 
 % compute new solution candidate
@@ -425,7 +425,7 @@ else
         {f_type_ls,armijo_ls,suff_decrease_ls});
 end
 
-obj.eval_constraint = casos.Function('f',{basis_nlsos_x,basis_nlsos_p}, {poly2basis(nlsos.g, obj.sparsity_g)});
+obj.eval_constraint = casos.Function('f',{basis_nlsos_x,basis_nlsos_p}, {coordinates(nlsos.g, obj.sparsity_g)});
 
 obj.build_time_struct.t_build_eval_functions = toc(t_build_eval_functions_start);
 
