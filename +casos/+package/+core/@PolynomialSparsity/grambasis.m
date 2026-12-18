@@ -12,7 +12,7 @@ if nargin < 3
     opts = struct;
 else
     % assert that all options exist
-    check(casos.Sparsity.grambasis_options, opts);
+    check(casos.package.core.PolynomialSparsity.grambasis_options, opts);
 end
 
 % default options
