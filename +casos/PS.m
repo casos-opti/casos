@@ -109,11 +109,6 @@ methods
         p.coeffs = casadi.DM(obj.coeffs);
     end
 
-    function f = to_mxfunction(obj,varargin) %#ok<STOUT,INUSD>
-        % Convert to MX function.
-        error('Conversion to MX not possible.')
-    end
-
     %% Getter & symbolic framework
     function tf = is_equal(obj,p)
         % Check if polynomials are equal.
